@@ -6,6 +6,8 @@
 <title>H-Log</title>
 <meta name="claude:search" content="A one-page daily wellness log for a phone. Tap medications with their times, rate body energy, mind energy, drive, mood and tension from 0 to 10 in the morning and evening, tag the day and write notes. Light blue, compact, tabbed layout, similar to a habit or symptom tracker.">
 <link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#2f7891">
+<link rel="icon" href="icon-192.png">
 <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Syne+Mono&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light;--bg:#e8f4f9;--card:#f4fafd;--card2:#ddeef6;--bd:#b8d8e8;--line:#e1eef4;--teal:#2f7891;--tealD:#1f5a6e;--tealL:#e3f0f5;--sage:#3b7d5c;--sageD:#2e6a4c;--sageL:#eaf4ee;--rose:#a2475f;--roseD:#8f3a51;--roseL:#f6e9ee;--amber:#9a531f;--amberL:#fdf6f0;--ink:#1a2e38;--muted:#5a7888;--sub:#4b6676}
@@ -542,6 +544,8 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) chec
 setInterval(checkDay, 30000);
 
 load(); setNow(); markTime(); renderAll();
+// Install support: only on the real site, never inside a preview
+try { if ('serviceWorker' in navigator && location.hostname.endsWith('github.io')) navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {}
 }
 </script>
 </body>
