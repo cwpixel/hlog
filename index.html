@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>H-Log</title>
-<meta name="claude:search" content="A one-page daily wellness log for a phone. Tap medications with their times, rate body energy, mind energy, drive, mood and tension from 0 to 10 in the morning and evening, tag the day and write notes. Light blue, compact, tabbed layout, similar to a habit or symptom tracker.">
+<meta name="claude:search" content="A one-page daily wellness log for a phone. Tap medications with their times, rate body energy, mind energy, drive, mood and tension from 0 to 10 in the morning and evening, tag the day and write notes. Step back to a past day to correct it. Light blue, compact, tabbed layout, similar to a habit or symptom tracker.">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#2f7891">
 <link rel="icon" href="icon-192.png">
@@ -26,11 +26,21 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 #hdr{padding:10px 16px 8px;border-bottom:2px solid var(--bd);display:flex;justify-content:space-between;align-items:center;gap:8px;max-width:560px;margin:0 auto}
 #hdr h1{margin:0;font-size:20px;font-weight:800}
 #hdr h1 span{color:var(--teal)}
-#hdrDate{font-size:11px;color:var(--muted);margin-top:2px}
-.pill{border-radius:20px;padding:3px 9px;font-size:11px;display:none}
+#dayBar{display:flex;align-items:center;gap:4px}
+#dayBar>button{width:44px;height:44px;border:1.5px solid var(--bd);background:var(--card);border-radius:10px;font-size:22px;line-height:1;color:var(--teal);padding:0 0 3px}
+#dayBar>button:disabled{opacity:.3;cursor:default}
+#dayMid{width:126px;text-align:center}
+#hdrDate{font-size:14px;font-weight:700}
+#daySub{display:flex;justify-content:center;align-items:center;gap:4px;font-size:11px;color:var(--muted);margin-top:2px}
+.pill{border-radius:20px;padding:1px 7px;font-size:10px;display:none}
+#top{position:sticky;top:0;z-index:5}
+#past{display:none;align-items:center;justify-content:space-between;gap:8px;background:#9a531f;color:#fff;padding:5px 12px;font-size:14px;font-weight:700}
+#past.on{display:flex}
+#past button{min-height:36px;padding:0 12px;border:none;border-radius:8px;background:#fff;color:#7d4015;font-size:13px;font-weight:800}
+body.past{background:#fbf3ea}
 .pill.patch{background:#ece8f7;border:1px solid #b9aee0;color:#55478f}
 .pill.trough{background:#f7ece4;border:1px solid #e0bfa6;color:var(--amber)}
-#tabs{display:flex;background:var(--card);border-bottom:2px solid var(--bd);position:sticky;top:0;z-index:5}
+#tabs{display:flex;background:var(--card);border-bottom:2px solid var(--bd)}
 #tabs button{flex:1;padding:11px 4px;border:none;background:none;font-size:12px;font-weight:700;color:var(--muted);border-bottom:3px solid transparent}
 #tabs button.on{color:var(--teal);border-bottom-color:var(--teal);background:var(--bg)}
 main{max-width:560px;margin:0 auto;padding:10px 12px 60px}
@@ -59,6 +69,12 @@ h2{margin:0;font-size:14px;font-weight:800}
 #tm.manual{border-color:var(--amber);background:var(--amberL)}
 #tmHint{font-size:10px;color:var(--teal)}
 #tmHint.manual{color:var(--amber)}
+#tm.need{border:2px solid var(--rose);background:var(--roseL)}
+#tmMsg{display:none;margin:6px 0 2px;font-size:13px;font-weight:700;color:var(--roseD)}
+#tmMsg.on{display:block}
+.undo{height:32px;margin-left:auto;padding:0 12px;border:1.5px solid var(--amber);background:#fff;color:var(--amber);border-radius:8px;font-size:12px;font-weight:800;flex-shrink:0}
+.logged{display:flex;align-items:flex-start;gap:6px;margin-top:4px}
+.logged .chips{margin-top:0;flex:1;align-items:center;min-height:32px}
 .wide{flex:1;height:36px;border-radius:8px;background:#fff;font-size:13px;font-weight:700}
 .cb{flex:1;display:flex;align-items:center;gap:8px;height:36px;padding:0 10px;border:1.5px solid var(--bd);border-radius:8px;background:var(--card2);font-size:13px;font-weight:700}
 .cb input{width:20px;height:20px;margin:0;accent-color:var(--teal)}
@@ -66,22 +82,29 @@ h2{margin:0;font-size:14px;font-weight:800}
 </style>
 
 <header id="hdr">
-  <div>
-    <h1>H<span>-</span>Log</h1>
-    <div id="hdrDate" class="mono"></div>
-  </div>
-  <div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end">
-    <div class="pill patch mono" id="pPatch">Patch day</div>
-    <div class="pill trough mono" id="pTrough">Trough day</div>
+  <h1>H<span>-</span>Log</h1>
+  <div id="dayBar">
+    <button id="dPrev" aria-label="Previous day">‹</button>
+    <div id="dayMid">
+      <div id="hdrDate" class="mono"></div>
+      <div id="daySub" class="mono"><span id="dayWord"></span>
+        <span class="pill patch" id="pPatch">Patch day</span>
+        <span class="pill trough" id="pTrough">Trough day</span>
+      </div>
+    </div>
+    <button id="dNext" aria-label="Next day">›</button>
   </div>
 </header>
 
+<div id="top">
 <nav id="tabs">
   <button class="on" data-tab="log">Log</button>
   <button data-tab="ci">Check-in</button>
   <button data-tab="notes">Notes</button>
   <button data-tab="hist">History</button>
 </nav>
+<div id="past" role="status"><span id="pastTxt"></span><button id="toToday">Back to today</button></div>
+</div>
 
 <main>
 
@@ -94,6 +117,7 @@ h2{margin:0;font-size:14px;font-weight:800}
       <input id="tm" type="time" class="mono">
       <span id="tmHint" class="mono">= now</span>
     </div>
+    <div id="tmMsg" role="alert">Set the time first, then tap the button again.</div>
     <div id="meds"></div>
   </div>
 
@@ -136,6 +160,14 @@ h2{margin:0;font-size:14px;font-weight:800}
 .plan button.on{background:var(--teal);border-color:var(--teal);color:#fff}
 .save{min-height:48px;border:none;border-radius:12px;background:var(--teal);color:#fff;font-size:15px;font-weight:800}
 .save:disabled{opacity:.45}
+#ciState{display:none;background:var(--card);border:1.5px solid var(--sage);border-radius:12px;padding:8px 12px;font-size:13px;font-weight:700;color:var(--sageD)}
+#ciState.on{display:block}
+#ciState.warn{border-color:var(--amber);color:var(--amber);background:var(--amberL)}
+#ciState p{margin:3px 0 0;font-size:12px;font-weight:400;color:var(--sub);line-height:1.35}
+#ciState .acts{display:flex;gap:6px;margin-top:8px}
+#ciState .acts button{flex:1;min-height:42px;border-radius:9px;border:1.5px solid var(--teal);background:#fff;color:var(--tealD);font-size:13px;font-weight:800}
+.nums button:disabled,.plan button:disabled{cursor:default}
+.locked .nums button:not([aria-pressed=true]),.locked .plan button:not(.on){opacity:.45}
 .xrow{display:flex;align-items:center;gap:8px;font-size:12px;padding:5px 0;border-bottom:1px solid var(--line)}
 .xrow:last-child{border-bottom:none}
 .xrow button{margin-left:auto;border:1px solid var(--bd);background:none;border-radius:6px;font-size:11px;padding:4px 8px;color:var(--muted)}
@@ -149,6 +181,7 @@ h2{margin:0;font-size:14px;font-weight:800}
     <button data-p="x">Extra</button>
   </div>
   <p class="hint mono" id="ciHint"></p>
+  <div id="ciState" role="status"></div>
   <div id="xList" class="card" style="display:none"></div>
   <div id="rates" style="display:flex;flex-direction:column;gap:8px"></div>
   <div id="planBox" class="rate" style="display:none;border:2px solid var(--teal)">
@@ -177,11 +210,11 @@ h2{margin:0;font-size:14px;font-weight:800}
 <!-- NOTES -->
 <section class="scr" id="s-notes">
   <div class="tagbox">
-    <h2>Today was…</h2>
+    <h2 id="wasLbl">Today was…</h2>
     <p class="mono" style="margin:4px 0 0;font-size:11px;color:var(--muted)">Tap what stands out. Green = good days. Nothing tapped = a normal day.</p>
     <div id="tagGroups"></div>
   </div>
-  <label for="notesTxt" class="mono" style="font-size:11px;letter-spacing:.12em;color:var(--muted);margin:4px 2px 0">TODAY'S NOTES · THE WHY</label>
+  <label for="notesTxt" id="notesLbl" class="mono" style="font-size:11px;letter-spacing:.12em;color:var(--muted);margin:4px 2px 0">TODAY'S NOTES · THE WHY</label>
   <textarea id="notesTxt" placeholder="Anything unusual, and why you think it happened…"></textarea>
   <button class="save" id="saveDay">Save Today</button>
   <div id="noteMsg" class="mono"></div>
@@ -190,6 +223,8 @@ h2{margin:0;font-size:14px;font-weight:800}
 <style>
 .hentry{background:var(--card);border:1.5px solid var(--bd);border-radius:14px;padding:10px 12px;font-size:12px}
 .hdate{font-size:12px;color:var(--muted);margin-bottom:6px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.hedit{margin-left:auto;min-height:36px;padding:0 14px;border:1.5px solid var(--teal);background:#fff;color:var(--tealD);border-radius:8px;font-size:12px;font-weight:800}
+.hb.ed{border-color:var(--amber);color:var(--amber)}
 .hb{font-size:10px;padding:1px 7px;border-radius:10px;border:1px solid var(--bd)}
 .hline{margin:3px 0;line-height:1.4}
 .hline b{color:var(--sub);font-weight:700}
@@ -266,7 +301,11 @@ const TAGNAME = {};
 TAGS.forEach(g => g.t.forEach(([id, n]) => TAGNAME[id] = n));
 const LIMITS = ['1h', '2h', '3h', '4h+'];
 
-let DB = [], S = null, period = 'am', X = {}, manual = false, noteTimer = null, chgTimer = null;
+const LOCK_MIN = 30; // Morning/Evening ratings lock this long after the first tap
+
+// view = null while on today, or a past day's key ('2026-12-29') while correcting that day.
+// fixing = true after "Fix a mistake", until you leave that check-in.
+let DB = [], S = null, view = null, period = 'am', X = {}, fixing = false, manual = false, noteTimer = null, chgTimer = null;
 
 function sGet() { try { const v = localStorage.getItem(KEY); return v ? JSON.parse(v) : []; } catch (e) { return []; } }
 function sSet() { try { localStorage.setItem(KEY, JSON.stringify(DB)); return true; } catch (e) { return false; } }
@@ -291,26 +330,61 @@ function fill(e) {
 function load() {
   DB = sGet();
   if (!Array.isArray(DB)) DB = [];
-  const ex = DB.find(e => e.date === todayKey());
-  S = ex ? fill(ex) : blank(todayKey());
+  const k = view || todayKey();
+  const ex = DB.find(e => e.date === k);
+  S = ex ? fill(ex) : blank(k);
 }
 function persist() {
-  S.ts = new Date().toISOString();
+  const iso = new Date().toISOString();
+  if (view) S.edited = iso; else S.ts = iso; // a corrected past day is marked, its original save time stays
   const i = DB.findIndex(e => e.date === S.date);
   if (i >= 0) DB[i] = S; else DB.unshift(S);
   DB.sort((a, b) => a.date < b.date ? 1 : -1);
   sSet();
 }
 
-// Shared time box: shows now; change it to log something taken earlier; resets to now after every tap
-function setNow() { $('tm').value = hm(); }
+// Days
+const atNoon = k => new Date(k + 'T12:00:00');
+const shift = (k, n) => { const d = atNoon(k); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()); };
+const label = k => { const d = atNoon(k); return DAY[d.getDay()].slice(0, 3) + ' ' + MON[d.getMonth()] + ' ' + d.getDate(); };
+// Text boxes save after a short pause. Save what is waiting before the day changes, so it lands on the right day.
+function flush() {
+  if (!chgTimer && !noteTimer) return;
+  if (chgTimer) { clearTimeout(chgTimer); chgTimer = null; S.changed = $('chg').value.trim(); }
+  if (noteTimer) { clearTimeout(noteTimer); noteTimer = null; S.notes = $('notesTxt').value; }
+  persist();
+}
+function goDay(k) {
+  if (k > todayKey()) return;
+  flush();
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  view = k === todayKey() ? null : k;
+  fixing = false; manual = false;
+  load(); setNow(); markTime(); renderAll();
+}
+function showTab(t) {
+  document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x.dataset.tab === t));
+  document.querySelectorAll('.scr').forEach(s => s.classList.toggle('on', s.id === 's-' + t));
+  if (fixing) { fixing = false; renderCI(); }
+  if (t === 'hist') renderHist();
+}
+
+// Shared time box: shows now; change it to log something taken earlier; resets after every tap.
+// On a past day it starts empty, and nothing timed is saved until a time is set.
+function setNow() { $('tm').value = view ? '' : hm(); }
 function markTime() {
   $('tm').classList.toggle('manual', manual);
-  $('tmHint').classList.toggle('manual', manual);
-  $('tmHint').textContent = manual ? 'set' : '= now';
+  $('tm').classList.remove('need'); $('tmMsg').classList.remove('on');
+  $('tmHint').classList.toggle('manual', manual || !!view);
+  $('tmHint').textContent = manual ? 'set' : view ? 'set it' : '= now';
 }
 function useTime() {
   const v = $('tm').value;
+  if (view && !/^\d{2}:\d{2}$/.test(v)) {
+    $('tm').classList.add('need'); $('tmMsg').classList.add('on');
+    window.scrollTo(0, 0);
+    return null;
+  }
   const t = (manual && /^\d{2}:\d{2}$/.test(v)) ? v : hm();
   manual = false; setNow(); markTime();
   return t;
@@ -318,33 +392,47 @@ function useTime() {
 
 function fmt(n) { return String(n); }
 function header() {
-  const d = now(), dow = d.getDay();
-  $('hdrDate').textContent = DAY[dow] + ' · ' + MON[d.getMonth()] + ' ' + d.getDate() + ', ' + d.getFullYear();
+  const dow = atNoon(S.date).getDay(), l = label(S.date);
+  $('hdrDate').textContent = l;
+  $('dayWord').textContent = view ? 'Past' : 'Today';
   $('pPatch').style.display = (dow === 1 || dow === 4) ? 'block' : 'none';
   $('pTrough').style.display = (dow === 3 || dow === 0) ? 'block' : 'none';
+  $('dNext').disabled = !view;
+  document.body.classList.toggle('past', !!view);
+  $('past').classList.toggle('on', !!view);
+  $('pastTxt').textContent = view ? 'Editing ' + l : '';
+  $('chg').placeholder = view ? 'Changed that day? Only if something started or stopped' : 'Changed today? Only if something started or stopped';
+  $('wasLbl').textContent = view ? l + ' was…' : 'Today was…';
+  $('notesLbl').textContent = view ? 'NOTES FOR ' + l.toUpperCase() + ' · THE WHY' : "TODAY'S NOTES · THE WHY";
+  $('saveDay').textContent = view ? 'Save ' + l : 'Save Today';
 }
 
 function renderMeds() {
   $('meds').innerHTML = MEDS.map(m => {
     const v = S.meds[m.id];
-    let btns = '', chips = '';
+    let btns = '', chips = '', logged = false;
     if (m.kind === 'multi') {
       btns = m.doses.map(d => `<button class="b mono" data-dose="${m.id}" data-mg="${d}" aria-label="${m.name} plus ${d} milligrams">+${fmt(d)}</button>`).join('');
-      if (v.length) {
+      logged = v.length > 0;
+      if (logged) {
         const tot = v.reduce((s, x) => s + x.d, 0);
         chips = v.map((x, i) => `<span class="chip">${fmt(x.d)} · ${x.t}<button data-rm="${m.id}" data-i="${i}" aria-label="Remove ${m.name} ${fmt(x.d)} at ${x.t}">×</button></span>`).join('')
           + `<span class="chip tot${tot > m.max ? ' over' : ''}">= ${fmt(tot)} mg</span>`;
       }
     } else if (m.kind === 'one') {
+      logged = !!v;
       btns = `<button class="b${v ? ' done' : ''}" data-take="${m.id}">${v ? 'Done' : 'Take'}</button>`;
       if (v) chips = `<span class="chip">${v.t}${v.off ? ' · not a patch day' : ''}<button data-undo="${m.id}" aria-label="Undo ${m.name}">×</button></span>`;
     } else if (m.kind === 'flag') {
+      logged = !!v;
+      if (v) chips = '<span class="chip">done</span>';
       btns = `<button class="b${v ? ' done' : ''}" data-flag="${m.id}" aria-pressed="${v ? 'true' : 'false'}">${v ? 'Done' : 'Take'}</button>`;
     } else if (m.kind === 'count') {
+      logged = v.n > 0;
       btns = `<button class="b mono" data-count="${m.id}" aria-label="${m.name} plus one">+1</button>`;
       if (v.n) chips = `<span class="chip">×${v.n} · first ${v.t}<button data-dec="${m.id}" aria-label="Remove one ${m.name}">×</button></span>`;
     }
-    return `<div class="med"><div class="row"><div class="lbl"><b>${m.name}</b><small class="mono">${m.sub}</small></div><div class="btns">${btns}</div></div>${chips ? `<div class="chips mono">${chips}</div>` : ''}</div>`;
+    return `<div class="med"><div class="row"><div class="lbl"><b>${m.name}</b><small class="mono">${m.sub}</small></div><div class="btns">${btns}</div></div>${logged ? `<div class="logged"><div class="chips mono">${chips}</div><button class="undo" data-last="${m.id}" aria-label="Undo last ${m.name}">Undo</button></div>` : ''}</div>`;
   }).join('');
 }
 
@@ -360,12 +448,28 @@ function renderLog() {
   if (document.activeElement !== $('chg')) $('chg').value = S.changed || '';
 }
 
-function rateBtns(item, cur) {
+const hasCI = o => RATES.some(r => o[r.k] != null) || o.plan != null;
+const mins = t => +t.slice(0, 2) * 60 + +t.slice(3);
+// Morning/Evening: open for 30 minutes after the first tap, then locked. Past days: always locked.
+function isLocked(p) {
+  if (view) return true;
+  if (p === 'x') return false;
+  const o = S.ci[p];
+  return !fixing && hasCI(o) && !!o.t && mins(hm()) - mins(o.t) >= LOCK_MIN;
+}
+// After any Morning/Evening tap: keep the first time, note a later fix, forget the time if everything was cleared
+function stampCI(o) {
+  if (!hasCI(o)) { delete o.t; delete o.fixed; return; }
+  if (!o.t) o.t = hm(); else if (fixing) o.fixed = hm();
+}
+let lockShown = false;
+
+function rateBtns(item, cur, dis) {
   let h = '';
   for (let n = 0; n <= 10; n++) {
     const on = cur === n, c = item.rev ? SCALE[10 - n] : SCALE[n];
     const st = on ? ` style="background:${c};border-color:${c};color:#fff"` : '';
-    h += `<button data-rate="${item.k}" data-n="${n}" aria-label="${item.name} ${n}" aria-pressed="${on}"${st}>${n}</button>`;
+    h += `<button data-rate="${item.k}" data-n="${n}" aria-label="${item.name} ${n}" aria-pressed="${on}"${st}${dis ? ' disabled' : ''}>${n}</button>`;
   }
   return h;
 }
@@ -373,23 +477,35 @@ function rateBtns(item, cur) {
 function renderCI() {
   document.querySelectorAll('#seg button').forEach(b => b.classList.toggle('on', b.dataset.p === period));
   const vals = period === 'x' ? X : S.ci[period];
+  const lock = lockShown = isLocked(period), xAny = RATES.some(r => X[r.k] != null);
+  const st = $('ciState'); st.className = ''; st.innerHTML = '';
+  const state = (cls, html) => { st.className = 'on ' + cls; st.innerHTML = html; };
+  const saved = vals.t ? 'Saved ' + esc(vals.t) + (vals.fixed ? ' · fixed ' + esc(vals.fixed) : '') : '';
+  if (view) state('warn', 'Ratings are locked on past days.<p>' + (period === 'x' || hasCI(vals) ? '' : 'Nothing was rated. ') + 'A rating from memory is colored by how the day turned out. Meds, meals, tags and notes can still be corrected.</p>');
+  else if (period === 'x') { if (xAny) state('warn', 'Not saved yet<p>Tap "Save extra check-in" at the bottom.</p>'); }
+  else if (fixing) state('warn', 'Fixing a mistake<p>New numbers replace the ' + esc(vals.t || '') + ' ones.</p><div class="acts"><button data-ci="done">Done fixing</button></div>');
+  else if (lock) state('', saved + ' · locked<p>Feeling different now? Use New check-in, so this one stays as it was.</p><div class="acts"><button data-ci="fix">Fix a mistake</button><button data-ci="new">New check-in</button></div>');
+  else if (saved && hasCI(vals)) state('', saved + '<p>Locks ' + LOCK_MIN + ' minutes after your first tap.</p>');
+  $('s-ci').classList.toggle('locked', lock);
+  $('rates').style.display = view && period === 'x' ? 'none' : 'flex';
+  $('ciHint').style.display = view ? 'none' : '';
   $('ciHint').textContent = period === 'am' ? 'Rate right now · before morning meds and walk'
     : period === 'pm' ? 'Rate right now · same time each evening'
     : 'Any time, e.g. 1–3 h after a dose · saved with the time';
   $('rates').innerHTML = RATES.map(r => {
     const cur = vals[r.k];
-    return `<div class="rate"><div class="top"><h3>${r.name}</h3><span class="val mono">${cur == null ? '–' : cur}</span></div><p>${r.q}</p><div class="nums mono">${rateBtns(r, cur)}</div><div class="anch mono"><span>0 · ${r.lo}</span><span>${r.hi} · 10</span></div></div>`;
+    return `<div class="rate"><div class="top"><h3>${r.name}</h3><span class="val mono">${cur == null ? '–' : cur}</span></div><p>${r.q}</p><div class="nums mono">${rateBtns(r, cur, lock)}</div><div class="anch mono"><span>0 · ${r.lo}</span><span>${r.hi} · 10</span></div></div>`;
   }).join('');
   $('planBox').style.display = period === 'pm' ? 'block' : 'none';
-  $('plan').innerHTML = [0, 25, 50, 75, 100].map(v => `<button class="mono${S.ci.pm.plan === v ? ' on' : ''}" data-plan="${v}" aria-pressed="${S.ci.pm.plan === v}">${v}%</button>`).join('');
+  $('plan').innerHTML = [0, 25, 50, 75, 100].map(v => `<button class="mono${S.ci.pm.plan === v ? ' on' : ''}" data-plan="${v}" aria-pressed="${S.ci.pm.plan === v}"${lock ? ' disabled' : ''}>${v}%</button>`).join('');
   const isX = period === 'x';
-  $('xSave').style.display = isX ? 'block' : 'none';
-  $('xSave').disabled = !RATES.some(r => X[r.k] != null);
+  $('xSave').style.display = isX && !view ? 'block' : 'none';
+  $('xSave').disabled = !xAny;
   const xl = $('xList');
   if (isX && S.ci.extra.length) {
     xl.style.display = 'block';
-    xl.innerHTML = '<h2 style="margin-bottom:4px">Today\'s extra check-ins</h2>' + S.ci.extra.map((e, i) =>
-      `<div class="xrow mono"><b>${e.t}</b><span>${RATES.map(r => e[r.k] == null ? '' : SHORT[r.k] + ' ' + e[r.k]).filter(Boolean).join(' · ')}</span><button data-rmx="${i}" aria-label="Remove check-in at ${e.t}">remove</button></div>`).join('');
+    xl.innerHTML = '<h2 style="margin-bottom:4px">Extra check-ins</h2>' + S.ci.extra.map((e, i) =>
+      `<div class="xrow mono"><b>${e.t}</b><span>${RATES.map(r => e[r.k] == null ? '' : SHORT[r.k] + ' ' + e[r.k]).filter(Boolean).join(' · ')}</span>${view ? '' : `<button data-rmx="${i}" aria-label="Remove check-in at ${e.t}">remove</button>`}</div>`).join('');
   } else { xl.style.display = 'none'; xl.innerHTML = ''; }
 }
 
@@ -442,7 +558,7 @@ function renderHist() {
     const mv = [e.move.walk ? 'Walk' : '', e.move.gym ? 'Gym' : ''].filter(Boolean).join(' · '); if (mv) lines.push(['Move', mv]);
     if (e.tags.length) lines.push(['Tags', e.tags.map(t => (TAGNAME[t] || t) + (t === 'limit' && e.limit ? ' (' + e.limit + ')' : '')).join(' · ')]);
     if (e.changed) lines.push(['Changed', e.changed]);
-    return `<div class="hentry"><div class="hdate mono">${esc(DAY[dow])} · ${esc(MON[dt.getMonth()])} ${dt.getDate()}${badge}${e.reviewed ? '<span class="hb">saved</span>' : ''}</div>` +
+    return `<div class="hentry"><div class="hdate mono">${esc(DAY[dow])} · ${esc(MON[dt.getMonth()])} ${dt.getDate()}${badge}${e.reviewed ? '<span class="hb">saved</span>' : ''}${e.edited ? '<span class="hb ed">edited</span>' : ''}<button class="hedit" data-edit="${esc(e.date)}" aria-label="Edit ${esc(label(e.date))}">Edit</button></div>` +
       lines.map(([k, v]) => `<div class="hline"><b>${k}:</b> ${esc(v)}</div>`).join('') +
       (e.notes ? `<div class="hnote">${esc(e.notes)}</div>` : '') + '</div>';
   }).join('');
@@ -451,8 +567,12 @@ function renderHist() {
 function renderAll() { header(); renderLog(); renderCI(); renderNotes(); renderHist(); }
 
 function checkDay() {
-  if (S.date !== todayKey()) { load(); X = {}; renderAll(); }
-  if (!manual) setNow();
+  if (!view && S.date !== todayKey()) { // midnight passed
+    flush(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    fixing = false; load(); X = {}; renderAll();
+  }
+  if (!manual && !(view && $('tm').value)) setNow();
+  if (isLocked(period) !== lockShown) renderCI();
 }
 
 // ---- events ----
@@ -462,40 +582,53 @@ document.addEventListener('click', ev => {
   const d = b.dataset;
   checkDay();
   if (d.tab) {
-    document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x === b));
-    document.querySelectorAll('.scr').forEach(s => s.classList.toggle('on', s.id === 's-' + d.tab));
-    if (d.tab === 'hist') renderHist();
-    return;
+    flush(); showTab(d.tab); return;
   }
-  if (d.dose) { S.meds[d.dose].push({ d: +d.mg, t: useTime() }); persist(); renderMeds(); return; }
+  if (b.id === 'dPrev') { goDay(shift(S.date, -1)); return; }
+  if (b.id === 'dNext') { goDay(shift(S.date, 1)); return; }
+  if (b.id === 'toToday') { goDay(todayKey()); return; }
+  if (d.edit) { goDay(d.edit); showTab('log'); window.scrollTo(0, 0); return; }
+  if (d.dose) { const t = useTime(); if (!t) return; S.meds[d.dose].push({ d: +d.mg, t: t }); persist(); renderMeds(); return; }
+  if (d.last) { // Undo: takes back the last entry of that med
+    const m = MEDS.find(x => x.id === d.last), v = S.meds[d.last];
+    if (m.kind === 'multi') v.pop();
+    else if (m.kind === 'count') { v.n = Math.max(0, v.n - 1); if (!v.n) v.t = null; }
+    else S.meds[d.last] = m.kind === 'flag' ? false : null;
+    persist(); renderMeds(); return;
+  }
   if (d.rm) { S.meds[d.rm].splice(+d.i, 1); persist(); renderMeds(); return; }
   if (d.take) {
     if (S.meds[d.take]) return;
-    const t = useTime();
-    S.meds[d.take] = d.take === 'patch' ? { t: t, off: !(now().getDay() === 1 || now().getDay() === 4) } : { t: t };
+    const t = useTime(); if (!t) return;
+    const dow = atNoon(S.date).getDay();
+    S.meds[d.take] = d.take === 'patch' ? { t: t, off: !(dow === 1 || dow === 4) } : { t: t };
     persist(); renderMeds(); return;
   }
   if (d.undo) { S.meds[d.undo] = null; persist(); renderMeds(); return; }
   if (d.flag) { S.meds[d.flag] = !S.meds[d.flag]; persist(); renderMeds(); return; }
-  if (d.count) { const c = S.meds[d.count]; c.n++; if (!c.t) c.t = useTime(); else useTime(); persist(); renderMeds(); return; }
+  if (d.count) { const c = S.meds[d.count]; if (!c.t) { const t = useTime(); if (!t) return; c.t = t; } else if (!view) useTime(); c.n++; persist(); renderMeds(); return; }
   if (d.dec) { const c = S.meds[d.dec]; c.n = Math.max(0, c.n - 1); if (!c.n) c.t = null; persist(); renderMeds(); return; }
   if (d.meal) {
-    const t = useTime();
+    const t = useTime(); if (!t) return;
     S.meals.push({ type: d.meal, t: t, late: t > LATE_AFTER || t < '04:00' });
     S.meals.sort((a, b2) => a.t < b2.t ? -1 : 1);
     persist(); renderMeals(); return;
   }
   if (d.rmmeal) { S.meals.splice(+d.rmmeal, 1); persist(); renderMeals(); return; }
-  if (d.p) { period = d.p; renderCI(); return; }
+  if (d.p) { period = d.p; fixing = false; renderCI(); return; }
+  if (d.ci) {
+    if (d.ci === 'new') period = 'x';
+    fixing = d.ci === 'fix'; renderCI(); window.scrollTo(0, 0); return;
+  }
+  if ((d.rate || d.plan) && isLocked(period)) { renderCI(); return; }
   if (d.rate) {
     const n = +d.n;
     if (period === 'x') { X[d.rate] = X[d.rate] === n ? undefined : n; renderCI(); return; }
     const o = S.ci[period];
     o[d.rate] = o[d.rate] === n ? undefined : n;
-    if (!o.t) o.t = hm();
-    persist(); renderCI(); return;
+    stampCI(o); persist(); renderCI(); return;
   }
-  if (d.plan) { const v = +d.plan; S.ci.pm.plan = S.ci.pm.plan === v ? undefined : v; if (!S.ci.pm.t) S.ci.pm.t = hm(); persist(); renderCI(); return; }
+  if (d.plan) { const v = +d.plan; S.ci.pm.plan = S.ci.pm.plan === v ? undefined : v; stampCI(S.ci.pm); persist(); renderCI(); return; }
   if (b.id === 'xSave') {
     const e = { t: hm() }; RATES.forEach(r => { if (X[r.k] != null) e[r.k] = X[r.k]; });
     S.ci.extra.push(e); X = {}; persist(); renderCI(); return;
@@ -508,9 +641,11 @@ document.addEventListener('click', ev => {
   }
   if (d.limit) { S.limit = S.limit === d.limit ? null : d.limit; persist(); renderNotes(); return; }
   if (b.id === 'saveDay') {
+    clearTimeout(noteTimer); noteTimer = null;
     S.notes = $('notesTxt').value; S.reviewed = true; persist();
     $('noteMsg').textContent = 'Saved · ' + hm(); setTimeout(() => { $('noteMsg').textContent = ''; }, 2500); return;
   }
+  if (b.id === 'expDl' || b.id === 'expCp') flush();
   if (b.id === 'expDl') {
     try {
       const a = document.createElement('a');
@@ -530,17 +665,20 @@ document.addEventListener('click', ev => {
   if (b.id === 'delBtn') {
     if ($('delTxt').value !== 'DELETE') { $('delMsg').textContent = 'Not deleted. Type DELETE exactly.'; return; }
     try { localStorage.removeItem(KEY); } catch (e) {}
-    DB = []; S = blank(todayKey()); X = {}; $('delTxt').value = ''; $('delMsg').textContent = 'All data deleted.';
+    DB = []; view = null; manual = false; fixing = false; S = blank(todayKey()); X = {}; setNow(); markTime(); $('delTxt').value = ''; $('delMsg').textContent = 'All data deleted.';
     renderAll(); return;
   }
 });
 
-$('tm').addEventListener('input', () => { manual = true; markTime(); });
-$('mvWalk').addEventListener('change', e => { S.move.walk = e.target.checked; persist(); });
-$('mvGym').addEventListener('change', e => { S.move.gym = e.target.checked; persist(); });
-$('chg').addEventListener('input', e => { clearTimeout(chgTimer); chgTimer = setTimeout(() => { checkDay(); S.changed = e.target.value.trim(); persist(); }, 500); });
-$('notesTxt').addEventListener('input', e => { clearTimeout(noteTimer); noteTimer = setTimeout(() => { checkDay(); S.notes = e.target.value; persist(); }, 600); });
-document.addEventListener('visibilitychange', () => { if (!document.hidden) checkDay(); });
+$('tm').addEventListener('input', () => { manual = !!$('tm').value; markTime(); });
+[['mvWalk', 'walk'], ['mvGym', 'gym']].forEach(([id, k]) => $(id).addEventListener('change', e => { const v = e.target.checked; checkDay(); S.move[k] = v; persist(); renderLog(); }));
+$('chg').addEventListener('input', () => { clearTimeout(chgTimer); chgTimer = setTimeout(flush, 500); });
+$('notesTxt').addEventListener('input', () => { clearTimeout(noteTimer); noteTimer = setTimeout(flush, 600); });
+// Leaving the app saves what you typed. Coming back always opens on today.
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { flush(); return; }
+  if (view) goDay(todayKey()); else checkDay();
+});
 setInterval(checkDay, 30000);
 
 load(); setNow(); markTime(); renderAll();
